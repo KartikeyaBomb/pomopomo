@@ -60,7 +60,7 @@ export function TaskDetails({ task, timer, progress, busy, spinning, onSave, onF
       {inSession && <p className="panel-hint">Total includes completed pomodoros and the current session.</p>}
       {changedElsewhere && <div className="panel-error" role="alert">This task changed on another device. <button type="button" onClick={reload}>Reload task</button></div>}
       {error && <p className="panel-error" role="alert">{error}</p>}
-      <div className="panel-actions"><button className="panel-cancel" type="button" onClick={closePanel}>Cancel</button><button type="submit" className="primary" disabled={spinning || changedElsewhere || closing}>Save changes</button></div>
+      <div className="panel-actions"><button className="panel-cancel" type="button" onClick={closePanel}>Cancel</button><button type="submit" data-sound="silent" className="primary" disabled={spinning || changedElsewhere || closing}>Save changes</button></div>
       <button className="panel-focus" type="button" onClick={() => { onFocus(); closePanel(); }} disabled={busy || task.done >= task.estimate || name !== original.name || description !== original.description || estimate !== String(original.estimate)}><Play size={14} /> Focus on task</button>
     </form>
   </dialog>;

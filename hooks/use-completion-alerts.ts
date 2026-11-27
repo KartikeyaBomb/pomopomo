@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { prepareAudio, playSound } from '../lib/sounds';
 import type { Completion } from '../lib/pomodoro';
 
 const KEY = 'pomopomo-alerts-v1';
@@ -10,7 +11,6 @@ export function useCompletionAlerts() {
   const [settings, setSettings] = useState(initial);
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
   const [message, setMessage] = useState('');
-  const audio = useRef<AudioContext | null>(null);
   const persist = useCallback((next: Preferences) => {
     preferences.current = next; setSettings(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* Alerts still work without browser storage. */ }
@@ -27,37 +27,19 @@ export function useCompletionAlerts() {
     } catch { /* Ignore corrupt preferences. */ }
     const refresh = () => setPermission('Notification' in window ? Notification.permission : 'unsupported');
     refresh(); window.addEventListener('focus', refresh);
-    return () => { window.removeEventListener('focus', refresh); void audio.current?.close().catch(() => {}); audio.current = null; };
+    return () => { window.removeEventListener('focus', refresh); };
   }, []);
 
   const prepareSound = useCallback(() => {
     if (!preferences.current.sound) return;
-    try {
-      const Audio = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Audio) return;
-      audio.current ??= new Audio();
-      void audio.current.resume().catch(() => {});
-    } catch { /* Some devices block audio; the popup remains available. */ }
+    prepareAudio();
   }, []);
 
   const announce = useCallback((completion: Completion) => {
     if (preferences.current.lastId === completion.id) return;
     const next = { ...preferences.current, lastId: completion.id, pending: completion };
     persist(next);
-    const context = audio.current;
-    if (next.sound && context?.state === 'running') {
-      try {
-        [660, 880, 990].forEach((frequency, index) => {
-          const oscillator = context.createOscillator(); const gain = context.createGain();
-          const start = context.currentTime + index * 0.23;
-          oscillator.type = 'sine'; oscillator.frequency.value = frequency;
-          gain.gain.setValueAtTime(0, start); gain.gain.linearRampToValueAtTime(0.12, start + 0.02); gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
-          oscillator.connect(gain); gain.connect(context.destination);
-          oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
-          oscillator.start(start); oscillator.stop(start + 0.36);
-        });
-      } catch { /* The popup must not depend on sound playback. */ }
-    }
+    if (next.sound) playSound('complete');
     if (next.notifications && 'Notification' in window && Notification.permission === 'granted') {
       void (async () => {
         const title = completion.mode === 'focus' ? 'Pomodoro complete' : 'Break complete';
