@@ -84,3 +84,26 @@ test('remaining pomodoros are shown as hours:minutes of focus time', () => {
   assert.equal(formatFocusTime(3), '1:15');
   assert.equal(formatFocusTime(20), '8:20');
 });
+
+test('daily planning splits remaining work, moves partial portions and releases reservations', async () => {
+ const {assignPomos}=await import('../lib/pomodoro.ts');
+ let task={...tasks[0],estimate:10,done:2};
+ task=assignPomos(task,'2026-12-03',3);
+ task=assignPomos(task,'2026-12-04',4);
+ assert.throws(()=>assignPomos(task,'2026-12-05',2));
+ task=assignPomos(task,'2026-12-05',2,'2026-12-04');
+ assert.deepEqual(task.plan,[{date:'2026-12-03',pomos:3},{date:'2026-12-04',pomos:2},{date:'2026-12-05',pomos:2}]);
+ task=assignPomos(task,'2026-12-03',0);
+ assert.equal(task.plan.reduce((n,s)=>n+s.pomos,0),4);
+ assert.throws(()=>assignPomos(task,'2026-02-30',1));
+ assert.throws(()=>assignPomos(task,'2026-12-03',1.5));
+ assert.throws(()=>assignPomos(task,'2026-12-03',3,'2026-12-04'));
+});
+test('completed sessions consume the earliest reservation, breaks do not; estimates retain earlier days',()=>{
+ const task={...tasks[0],plan:[{date:'2026-12-04',pomos:2},{date:'2026-12-03',pomos:1}]};
+ const timer={taskId:task.id,mode:'focus',remaining:0,deadline:100};
+ const next=settleTimer([task],timer,100);
+ assert.deepEqual(next.tasks[0].plan,[{date:'2026-12-04',pomos:2}]);
+ assert.deepEqual(settleTimer([task],{...timer,mode:'break'},100).tasks[0].plan,task.plan);
+ assert.deepEqual(editTask(task,{name:task.name,description:'',estimate:2},{...timer,deadline:null,remaining:1500}).plan,[{date:'2026-12-03',pomos:1},{date:'2026-12-04',pomos:1}]);
+});

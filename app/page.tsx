@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bell, Check, CircleHelp, Coffee, Plus, RotateCcw, Shuffle, Trash2, Play, Pause, Volume2, VolumeX, Timer as TimerIcon } from 'lucide-react';
 import { useSyncedState } from '../hooks/use-synced-state';
 import { useActivityHistory } from '../hooks/use-activity-history';
+import { DayPlanner } from '../components/day-planner';
 import { DeviceSettings } from '../components/device-settings';
 import type { TimerAction } from '../lib/timer-actions';
 import { activityDate } from '../lib/activity';
@@ -13,7 +14,7 @@ import { useCompletionAlerts } from '../hooks/use-completion-alerts';
 import { CompletionPopup } from '../components/completion-popup';
 import { TaskDetails } from '../components/task-details';
 import { InstallApp } from '../components/install-app';
-import { BREAK_SECONDS, FOCUS_SECONDS, colors, completedAfterSync, editTask, formatFocusTime, pickTask, remaining, sessionProgress, taskColor, type Task, type TaskChanges, type Timer } from '../lib/pomodoro';
+import { BREAK_SECONDS, FOCUS_SECONDS, assignPomos, colors, completedAfterSync, editTask, formatFocusTime, pickTask, remaining, sessionProgress, taskColor, type Task, type TaskChanges, type Timer } from '../lib/pomodoro';
 
 const freshTimer: Timer = { taskId: null, mode: 'focus', remaining: FOCUS_SECONDS, deadline: null };
 const point = (angle: number, radius: number) => [180 + radius * Math.sin(angle * Math.PI / 180), 180 - radius * Math.cos(angle * Math.PI / 180)];
@@ -132,6 +133,17 @@ export default function Home() {
       return null;
     } catch (error) { return error instanceof Error ? error.message : 'Unable to save task.'; }
   }
+  function planTask(taskId: string, date: string, pomos: number, sourceDate?: string): string | null {
+    try {
+      setState(previous => {
+        const task = previous.tasks.find(task => task.id === taskId);
+        if (!task) throw new Error('Task no longer exists.');
+        const updated = assignPomos(task, date, pomos, sourceDate);
+        return { ...previous, tasks: previous.tasks.map(item => item.id === taskId ? updated : item) };
+      });
+      sounds.play('save'); return null;
+    } catch (error) { return error instanceof Error ? error.message : 'Unable to save plan.'; }
+  }
   let cursor = 0;
 
   return <div className="app-shell" onClickCapture={sounds.capture} onSubmitCapture={sounds.prepare}>
@@ -177,6 +189,7 @@ export default function Home() {
         <ActivityCalendar date={historyDate} onDateChange={setHistoryDate} entries={history.entries} status={history.status} pendingCount={history.pendingCount} storageError={history.storageError} />
         </div>
       </div>
+      <DayPlanner tasks={tasks} ready={ready && !commandBusy && !conflict} onAssign={planTask} />
     </main>
     {openTask && <TaskDetails key={openTask.id} task={openTask} timer={timer} progress={taskProgress(openTask)} busy={busy} spinning={spinning} onSave={saveTask} onFocus={() => select(openTask)} onClose={() => setOpenTaskId(null)} />}
     {alerts.completion && <CompletionPopup key={alerts.completion.id} completion={alerts.completion} canStartBreak={!busy} onDismiss={alerts.dismiss} onStartBreak={startBreak} />}

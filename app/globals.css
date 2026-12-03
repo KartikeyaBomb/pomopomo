@@ -223,3 +223,37 @@ body:has(.task-panel[open]) { overflow: hidden; }
 .device-settings button { padding: 8px 12px; background: #eef1fc; border-radius: 8px; margin: 8px; color: #5366a9; }
 .device-settings li { margin: 4px 0; }
 .day-log-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 10px}.day-log-toolbar>span,.copy-status,.history-timing-note{font-size:10px;color:#7b87a0;line-height:1.6}.copy-day{display:flex;align-items:center;gap:6px;padding:8px 11px;background:#eef1fc;color:#5366a9;border-radius:8px;font-size:11px;flex-shrink:0}.copy-day:hover{background:#e4eafa}.copy-day:disabled{opacity:.5;cursor:default}.day-log-text{display:block;width:100%;height:220px;resize:vertical;border:1px solid #e4e8f2;border-radius:12px;padding:14px;background:#fafbff;color:#415477;font:12px/1.85 var(--font-geist-sans,system-ui,sans-serif);white-space:pre-wrap;overflow-wrap:anywhere}.day-log-text:focus{outline:2px solid #a9b9f3;outline-offset:2px}.history-timing-note{margin:10px 0 0}.copy-status{display:block;margin-top:6px}
+
+.day-planner { margin: 0 0 44px; padding: 24px; background: #ffffffed; border: 1px solid var(--line); border-radius: 22px; }
+.planner-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.planner-heading h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 0; }
+.planner-heading p,.planner-note,.planner-pool>p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.planner-navigation { display: flex; gap: 6px; align-items: center; }
+.planner-navigation button,.planner-navigation input { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); font-size: 12px; }
+.planner-navigation button { display: flex; align-items: center; }
+.planner-pool { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 20px; }
+.planner-source { display: flex; align-items: center; gap: 6px; background: var(--soft); border: 1px solid var(--line); border-left: 4px solid; border-radius: 9px; padding: 10px; color: var(--ink); font-size: 12px; text-align: left; cursor: grab; max-width: 100%; }
+.planner-source span { overflow-wrap: anywhere; }
+.planner-source strong { font-size: 10px; white-space: nowrap; color: var(--muted); }
+.planner-days { display: grid; grid-template-columns: repeat(7,minmax(140px,1fr)); gap: 8px; overflow-x: auto; padding: 3px 0 12px; }
+.planner-day { min-height: 210px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #f8f9fd; transition: background .18s, border-color .18s; }
+.planner-day.drag-over { background: #e9edff; border-color: var(--accent); }
+.planner-day-title { display: flex; flex-direction: column; gap: 5px; font-size: 12px; padding: 2px 2px 12px; }
+.planner-day-title>span { color: var(--muted); }
+.planner-day-title small { color: var(--muted); font-size: 10px; }
+.planner-slots { display: flex; flex-direction: column; gap: 7px; }
+.planner-slot { display: flex; align-items: flex-start; border: 1px solid var(--line); border-left: 4px solid; background: white; border-radius: 8px; cursor: grab; }
+.planner-slot-edit { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 10px 5px 10px 8px; background: transparent; text-align: left; color: var(--ink); font-size: 12px; }
+.planner-slot-edit span { overflow-wrap: anywhere; }
+.planner-slot-edit strong { color: var(--accent); font-size: 11px; }
+.planner-unassign { padding: 7px 3px; color: var(--muted); background: transparent; }
+.planner-add { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin-top: 10px; padding: 9px 3px; background: transparent; color: var(--accent); font-size: 11px; border-radius: 8px; }
+.planner-add:hover:enabled { background: var(--soft); }
+.planner-note { margin: 10px 0 0; }
+.planner-dialog { width: min(420px,calc(100vw - 32px)); padding: 24px; border: 1px solid var(--line); border-radius: 20px; color: var(--ink); box-shadow: 0 20px 80px #25366733; }
+.planner-dialog::backdrop { background: #27314b55; backdrop-filter: blur(3px); }
+.planner-dialog .planner-heading>button { background: transparent; color: var(--muted); padding: 5px; }
+.planner-dialog label { display: flex; flex-direction: column; gap: 8px; font-size: 12px; margin-top: 20px; }
+.planner-dialog input,.planner-dialog select { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 11px; background: white; font: inherit; color: var(--ink); }
+.planner-dialog p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+@media(max-width:600px) { .day-planner { padding: 18px 14px; } .planner-navigation { gap: 3px; } .planner-days { grid-template-columns: repeat(7,170px); } }

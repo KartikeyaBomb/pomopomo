@@ -5,8 +5,12 @@ const taskSchema = z.object({
   id: z.string().min(1).max(100), name: z.string().trim().min(1).max(120),
   description: z.string().max(5000).optional(),
   estimate: z.number().int().min(1).max(999), done: z.number().int().min(0).max(999),
+  plan: z.array(z.object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value),
+    pomos: z.number().int().min(1).max(999),
+  })).max(999).optional(),
   color: z.string().refine(value => colors.includes(value)),
-}).refine(task => task.done <= task.estimate);
+}).refine(task => task.done <= task.estimate && (task.plan ?? []).reduce((sum, slot) => sum + slot.pomos, 0) <= task.estimate - task.done && new Set(task.plan?.map(slot => slot.date)).size === (task.plan?.length ?? 0));
 export const stateSchema = z.object({
   tasks: z.array(taskSchema).max(1000),
   timer: z.object({

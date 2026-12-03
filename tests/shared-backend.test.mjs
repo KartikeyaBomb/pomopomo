@@ -90,4 +90,33 @@ test('migration export is secret-gated and freezes all old writes until explicit
  await call('unfreeze');assert.equal(await original.commit('owner',0,{tasks:[],timer:{taskId:null,mode:'focus',remaining:1500,deadline:null}}),true);
  globalThis.__migrationEnv.AUTH_MODE='cloudflare';assert.equal((await call('export')).status,404);delete globalThis.__migrationEnv;
 });
+test('plans survive old browser saves and device commands; raced completion consumes once',async()=>{
+ await seed('planner');
+ let current=await service.read('planner');
+ current.state.tasks[0].plan=[{date:'2026-12-03',pomos:1},{date:'2026-12-04',pomos:2}];
+ let saved=await service.saveTasks('planner',current.revision,current.state);
+ assert.equal(saved.status,200);
+ const legacy=structuredClone(saved.body.state);delete legacy.tasks[0].plan;legacy.tasks[0].description='Old client edit';
+ saved=await service.saveTasks('planner',saved.body.revision,legacy);
+ assert.equal(saved.body.state.tasks[0].plan.length,2);
+ assert.equal((await service.saveTasks('planner',1,legacy)).status,409);
+ const started=await service.command('planner','device',command({type:'start'},saved.body.revision),100000);
+ assert.equal(started.status,200);
+ await Promise.all(Array.from({length:4},()=>service.settled('planner',1600001)));
+ current=await service.read('planner');
+ assert.equal(current.state.tasks[0].done,3);
+ assert.deepEqual(current.state.tasks[0].plan,[{date:'2026-12-04',pomos:2}]);
+ assert.equal((await db.prepare('SELECT count(*) AS n FROM activity_sessions WHERE user_id=?').bind('planner').first()).n,1);
+ current.state.tasks[0].plan=[];
+ saved=await service.saveTasks('planner',current.revision,current.state);
+ assert.deepEqual(saved.body.state.tasks[0].plan,[]);
+});
+test('state schema rejects duplicate dates, overbooking and invalid calendar dates',async()=>{
+ const {stateSchema}=await import(pathToFileURL(join(dir,'lib/state-schema.js')));
+ const state={tasks:[{...task,plan:[]}],timer:{taskId:'a',mode:'focus',remaining:1500,deadline:null}};
+ for(const plan of [[{date:'2026-12-03',pomos:4}],[{date:'2026-12-03',pomos:1},{date:'2026-12-03',pomos:1}],[{date:'2026-02-30',pomos:1}],[{date:'2026-12-03',pomos:-1}]]) {
+  assert.equal(stateSchema.safeParse({...state,tasks:[{...task,plan}]}).success,false);
+ }
+ assert.equal(stateSchema.safeParse(state).success,true);
+});
 test.after(async()=>{await mf.dispose();await rm(dir,{recursive:true,force:true});});

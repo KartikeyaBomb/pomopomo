@@ -1,4 +1,4 @@
-import { activityFor, settleTimer, FOCUS_SECONDS } from '../pomodoro';
+import { activityFor, settleTimer, FOCUS_SECONDS, fitPlan } from '../pomodoro';
 import { applyTimerAction, type TimerAction } from '../timer-actions';
 import { stateSchema, type AppState } from '../state-schema';
 export const initialState: AppState = { tasks: [], timer: { taskId: null, mode: 'focus', remaining: FOCUS_SECONDS, deadline: null } };
@@ -54,7 +54,7 @@ export class SharedState {
     const removedIdleTask = current.state.timer.taskId && !candidate.tasks.some(t => t.id === current.state.timer.taskId) && current.state.timer.deadline === null && current.state.timer.remaining === (current.state.timer.mode === 'focus' ? FOCUS_SECONDS : 300) && candidate.timer.taskId === null && candidate.timer.deadline === null;
     if (!removedIdleTask && JSON.stringify(candidate.timer) !== JSON.stringify(current.state.timer)) return { status: 409, body: { ...current, error: 'Timer changed. Refresh the app.' } };
     const old = new Map(current.state.tasks.map(t => [t.id, t]));
-    const tasks = candidate.tasks.map(t => ({ ...t, done: old.get(t.id)?.done ?? 0, description: t.description ?? old.get(t.id)?.description }));
+    const tasks = candidate.tasks.map(t => ({ ...t, done: old.get(t.id)?.done ?? 0, description: t.description ?? old.get(t.id)?.description, ...((t.plan ?? old.get(t.id)?.plan) !== undefined ? { plan: fitPlan(t.plan ?? old.get(t.id)?.plan, t.estimate - (old.get(t.id)?.done ?? 0)) } : {}) }));
     const timer = current.state.timer;
     const task = tasks.find(t => t.id === timer.taskId);
     const busy = timer.deadline !== null || timer.remaining < (timer.mode === 'focus' ? FOCUS_SECONDS : 300);
